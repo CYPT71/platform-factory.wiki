@@ -7,7 +7,6 @@
 **Core**
 - [Architecture and OCI Layout](Architecture-and-OCI-Layout)
 - [Next-generation Architecture](Next-Generation-Architecture)
-- [Next-generation Implementation Roadmap](Next-Generation-Implementation-Roadmap)
 - [Architecture Decision Records](Architecture-Decision-Records)
 - [Security Model](Security-Model)
 - [Threat Model and Residual Risks](Threat-Model-and-Residual-Risks)
