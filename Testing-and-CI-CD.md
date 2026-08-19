@@ -1,17 +1,31 @@
 # Testing and CI/CD
 
-Twelve GitHub Actions workflows under `.github/workflows/`, all sharing the
-same baseline hardening: fixed `runs-on: ubuntu-24.04` (never `-latest`),
-an explicit `timeout-minutes` on every job, `permissions: {contents: read}`
-unless a step genuinely needs more (e.g. `packages: write` to publish),
-every `uses:` action SHA-pinned (with a narrow, explicit allowlist of
-tag-referenced bootstrap actions), and `set -euo pipefail` at the top of
-every shell step. These rules aren't just convention - they're
-mechanically enforced by `scripts/ci/verify-workflows.py` against every
-workflow file on every run (see below).
+Twenty GitHub Actions workflows under `.github/workflows/`, all sharing the
+same baseline hardening: fixed `runs-on: ubuntu-24.04` (or an explicit
+`macos-15`/`windows-2025` leg where the job genuinely needs that OS - never
+`-latest`), an explicit `timeout-minutes` on every job, `permissions:
+{contents: read}` unless a step genuinely needs more (e.g. `packages: write`
+to publish), every single `uses:` action SHA-pinned - full 40-hex commit
+SHA, no exceptions, not even for `actions/checkout` or `actions/setup-go` -
+and `set -euo pipefail` at the top of every shell step. These rules aren't
+just convention - they're mechanically enforced by
+`scripts/ci/verify-workflows.py` against every workflow file on every run
+(see below).
 
-Twelve workflows for one Go binary is not an accident - trust is meant to
+Twenty workflows for one Go binary is not an accident - trust is meant to
 be demonstrated here, not requested.
+
+Shared tool installation (podman, skopeo, runc, kind, crictl, benchstat,
+nuclei - anything installed via a shell `run:` step rather than its own
+SHA-pinned action) is centralized in `scripts/ci/install-tools.sh`, not a
+local composite action: `verify-workflows.py` rejects any `uses:` starting
+with `./` or `docker://` outright (see below), which rules out
+`.github/actions/*` composite actions entirely - a plain script invoked
+from `run:` gets the same "pin the version once, every workflow picks it
+up" benefit without tripping that check. `actions/setup-go` itself is the
+one piece every Go job needs, and points at `go-version-file: go.mod`
+rather than a hardcoded version string, so the pinned toolchain version
+has exactly one source of truth: `go.mod`'s own `go` directive.
 
 The three evidence-oriented additions are:
 
@@ -46,19 +60,50 @@ python3 scripts/ci/verify-workflows.py
 
 **Triggers:** push, pull request, weekly (Monday 03:13 UTC).
 
-A matrix job over `amd64`/`arm64`. Every leg: records the Go toolchain
+A matrix job over `amd64`/`arm64`. Every leg records the Go toolchain
 identity (`go version`, `go env`, and asserts `GOTOOLCHAIN=local` - i.e.
 CI never silently downloads a different Go version than the one it just
 installed), then cross-compiles `cmd/oci-builder` for that architecture
 and runs `scripts/ci/verify-elf.sh` against the result. The `amd64` leg
-additionally runs: `gofmt -l` (must be empty), `go vet ./...`, `go test
-./...`, the three explicit named regression-test filters (CLI, OCI, mTLS -
-see below), `go test -race ./...`, a coverage run gated at **≥85%
-statements**, a self-build-and-self-verify pass (build `oci-builder`, run
-it against itself to produce a layout, verify that layout), and a second
+additionally runs, in order:
+
+1. `gofmt -l` (must be empty), `go vet ./...`, `go test ./...` - and the
+   same for `cmd/platform-factory-installer`, its own Go module under
+   `go.work` that the root-module `./...` above doesn't reach.
+2. A real pipeline end to end through the shipped CLI: `pipeline plan`,
+   then `pipeline run` twice against the same explicit cache, asserting a
+   cache hit on the second run.
+3. `examples/run-all.sh` - every portable user example (sdk,
+   project-config, reproducible-build, supply-chain, observability,
+   containerd-kubernetes, microvm) run through its own public `run.sh`
+   entrypoint, exactly as a user would run it.
+4. The public conformance suite from outside the source tree
+   (`cmd/platform-factory-conformance`) against every language plugin SDK -
+   Python, JavaScript, TypeScript (built via `npm`), and C# (via `dotnet
+   publish`, skipped with a clear failure if no matching .NET 8 runtime is
+   present) - plus the vectors, backend, and publication conformance
+   suites.
+5. Three explicit named regression-test filters: CLI (`cmd/oci-builder`),
+   OCI (`internal/ociruntime`), and mTLS (`internal/mtls`).
+6. `scripts/local/bootstrap.sh` for both `linux/amd64` and
+   `windows/amd64`, asserting every expected binary exists in each.
+7. `scripts/microvm/test-install-containerd-runtime.sh` (idempotent
+   install/reinstall/removal of the containerd node runtime), the Linux
+   bootstrap's own activate/deactivate shell function, and a syntax-only
+   parse of `bootstrap.ps1` via PowerShell's own parser.
+8. Both interactive installers smoke-tested non-interactively
+   (`scripts/local/install.sh` and `cmd/platform-factory-installer`), each
+   asserting the component selection it was given produced exactly the
+   binaries it should (and none of the ones it shouldn't).
+9. **Race and coverage gate:** `go test -race ./...` (root module, plus
+   `cmd/platform-factory-installer` and `cmd/tui`, each its own Go module
+   under `go.work`), then a coverage run gated at **≥87% statements**.
+
+A self-build-and-self-verify pass (build `oci-builder`, run it against
+itself to produce a layout, verify that layout), and a second
 self-build-and-verify pass with a fixed `-created` timestamp that also
-runs the hostile-layout negative-case suite. Coverage files are uploaded
-as the `regression-suite-evidence` artifact.
+runs the hostile-layout negative-case suite, follow the gate above.
+Coverage files are uploaded as the `regression-suite-evidence` artifact.
 
 This workflow used to be three separate files (`ci-go-quality.yml`,
 `ci-test.yml`, `ci-regression-suite.yml`) with real duplicated steps
@@ -137,21 +182,56 @@ resource requests/limits.
 
 ### MicroVM boot (`ci-microvm.yml`)
 
-**Triggers:** push, pull request.
+**Triggers:** push, pull request, `workflow_dispatch`.
 
-The workflow has separate Linux/KVM and macOS/HVF evidence paths. The Linux
-path confirms `/dev/kvm` exists and the host CPU exposes `vmx`/`svm`, installs
-the kernel build toolchain, restores/builds (and caches, keyed on the kernel
-version + config fragment hashes) a from-source Linux kernel, builds
-`cmd/example-service` into a real OCI layout, then boots it under
-`scripts/microvm/run-microvm.sh` with `MICROVM_SMOKE_TEST_PATH=/healthz` set.
+Four jobs. `prepare-hvf-guest` (Linux, cross-compiling) and `boot-under-kvm`
+(Linux, native) each restore/build (and cache, keyed on
+`build-kernel.sh`/the config fragments) a from-source Linux kernel for their
+own target architecture. Both also restore/populate one *shared*
+source-tarball cache (`.cache/microvm/kernel-src`, keyed only on
+`build-kernel.sh` itself): the downloaded, checksum-verified Linux kernel
+source is identical regardless of target architecture, so whichever job
+runs first on a given kernel version saves one network fetch for the other,
+on this run or a later one. Every cache in this workflow uses split
+`actions/cache/restore` + `actions/cache/save` rather than the combined
+action, with the save placed immediately after the kernel finishes
+building (and, for `boot-under-kvm`, after it passes its own
+hardening/config assertions) - not left to the automatic post-job save,
+which is not guaranteed to get the time it needs to finish uploading if a
+later step in the same job hangs and the job's own `timeout-minutes`
+cancels it.
 
-The macOS job always runs and always restores both the Go cache and the
-pre-built ARM64 guest from GitHub Actions cache; a missing guest cache fails
-the job. It compiles the Darwin CGO implementation, links
-Virtualization.framework, signs the test binary with the virtualization
-entitlement and attempts `TestRunLinuxWithRealHVF` and
-`TestDarwinVMMWithRealHVF`.
+`boot-under-kvm` confirms `/dev/kvm` exists and the host CPU exposes
+`vmx`/`svm`, grants every engine the job drives access to it (`chmod 666` -
+this runner is single-tenant and ephemeral for the job's lifetime, so
+there is no other tenant a world-writable device exposes; owner-only 0600
+does not cover dockerd's or containerd's own OCI runtime invocations,
+which run as root, not as the runner user), exercises the project-owned
+KVM VM/vCPU primitive directly, builds `cmd/example-service` into a real
+OCI layout, boots it once through the project's own native KVM runner
+(`go test ./internal/hypervisor/kvm -run TestRunLinuxWithRealKVM`), then
+proves the **same** custom OCI runtime (`platform-factory-runtime`) boots
+that MicroVM correctly when driven by three independent, real container
+engines in turn: Podman, Docker, and a dedicated containerd instance
+launched via `platform-factory-shim` and `crictl` (see
+[MicroVM Support](MicroVM-Support) for why all three are proven
+separately rather than trusting one to represent the OCI runtime
+contract). It then scans the kernel's resolved config with
+kernel-hardening-checker, proves the native initramfs assembly is
+byte-reproducible, and boots the image twice more - once for a plain
+smoke test, once to verify a guest-initiated graceful shutdown.
+
+`sign-kernel-evidence` (push to `main` only) merges the kernel's
+provenance, SBOM, hardening report, and boot manifest into one bundle and
+signs it keylessly with Cosign, the same OIDC-scoped verification pattern
+`ci-release.yml`'s `sign` job uses.
+
+The separate `boot-under-hvf` job (macOS, `needs: prepare-hvf-guest`)
+always runs and always restores both the Go cache and the pre-built ARM64
+guest from GitHub Actions cache; a missing guest cache fails the job. It
+compiles the Darwin CGO implementation, links Virtualization.framework,
+signs the test binary with the virtualization entitlement and attempts
+`TestRunLinuxWithRealHVF` and `TestDarwinVMMWithRealHVF`.
 
 There are two distinct macOS proof levels:
 
@@ -177,19 +257,29 @@ See [MicroVM Support](MicroVM-Support) for the full architecture.
 GitHub's maintained CodeQL bundle, `build-mode: manual` (CI runs `go build
 ./...` itself, rather than letting CodeQL try to autodetect the build),
 results uploaded to the repository's Security tab. `github/codeql-action/*`
-is one of the few actions permitted to use a version tag instead of a
-pinned SHA (see the allowlist below) - the policy verifier treats it as a
-documented exception because GitHub's own hosted runners are expected to
-reliably resolve a matching, trusted bundle for it.
+is SHA-pinned exactly like every other action here - see the workflow
+policy checker below for why there is no tag-based exception for it or
+anything else.
 
 ### Fuzz validation (`ci-fuzz.yml`)
 
 **Triggers:** push to `main`, pull request, weekly (Saturday 04:41 UTC).
 
-Runs Go's native fuzzing (`go test -fuzz=... -fuzztime=60s`) against two
-specific boundaries: `FuzzLabelsFromPairs` and
-`FuzzEntrypointValidation` - the two places in `internal/oci` that parse
-untrusted-shaped string input (label pairs, entrypoint paths).
+Runs Go's native fuzzing (`go test -fuzz=...`) against 19 named targets
+across every package that parses untrusted-shaped input - OCI labels and
+entrypoints (`oci`), the example HTTP handler, OCI layout index/manifest/
+config/layer parsing (`internal/layout`), plugin manifests and RPC framing
+(`internal/plugin`, `sdk/plugin`), pipeline and SBOM document decoding,
+project config loading, registry responses, provenance journals,
+control-plane request decoding, publication policy evaluation, DSSE
+attestation verification, and microVM port-forward parsing - one step per
+target, each named after the boundary it covers. `push`/`pull_request`
+runs stay a quick 45s-per-target smoke check; the weekly schedule runs the
+same targets for 10m each (~3h total) for real long-duration coverage.
+Five more `Fuzz*` functions exist in the repository
+(`FuzzCapabilityResolutionEvidence`, `FuzzMigrationWireDiscovery`,
+`FuzzMigrationArtifactMetadata`, `FuzzCanonicalGraph`,
+`FuzzMigrationPlanYAML`) but aren't wired into this workflow yet.
 
 ### Release evidence (`ci-release.yml`)
 
@@ -237,6 +327,116 @@ timers, branch restrictions) would be configured on the repository side.
 The workflow file enforces the *pipeline shape*; the environment is where
 you'd enforce *who* can trigger a real publish.
 
+### MCP server image (`ci-mcp-image.yml`)
+
+**Triggers:** push to `main`, semantic-version tag push.
+
+Builds the `pf mcp serve` image the same way the main release image is
+built: the layout itself comes entirely from this repository's own native
+OCI builder (`cmd/oci-builder`, `scripts/ci/build-mcp-image-layout.sh`) for
+both `amd64` and `arm64` - no Dockerfile `RUN` step ever compiles code or
+assembles a layer. `docker buildx` only re-wraps the already-built,
+already-verified layout (via `Dockerfile.mcp`) to get a real multi-arch
+manifest list and registry push, then the workflow records the published
+digest, installs Cosign, and signs and verifies it keylessly - the same
+OIDC-scoped pattern as `ci-release.yml`'s `sign` job.
+
+### Multi-arch OCI assembly (`ci-multiarch.yml`)
+
+**Triggers:** push, pull request.
+
+Builds and independently verifies an `amd64` and an `arm64` layout, then
+runs `scripts/ci/assemble-multiarch.py` to combine them into one
+multi-platform OCI index and asserts the resulting `index.json` lists
+exactly `{linux/amd64, linux/arm64}` - no more, no fewer. Tars the result
+deterministically and uploads it as the `multiarch-oci-layout` artifact.
+
+### Launch matrix (`ci-launch.yml`)
+
+**Triggers:** push, pull request, weekly (Monday 04:43 UTC).
+
+A matrix over `docker`/`podman`. Scaffolds a real compiled Go project on
+disk, runs `platform-factory launch --dry-run` and asserts the plan's exact
+phase set (`freeze`/`build`/`run`) without mutating anything, then runs a
+real `platform-factory launch` end to end against whichever engine the matrix
+leg names, asserts the program's own output, and verifies the resulting
+image. Separately proves a clean rebuild via `platform-factory project build`
+produces a byte-identical image (`platform-factory diff` against the first
+build), and proves `platform-factory build --platform ...` assembles a real
+multi-arch image from two independently cross-compiled binaries.
+
+### pf init experience (`ci-pf-init-experience.yml`)
+
+**Triggers:** push, pull request.
+
+Two jobs. `personas-and-tui` runs the named `cmd/platform-factory` regression
+tests for the empty-repository init flow, marketplace resolution, and TUI
+confirm/plugin-create/plugin-install paths, then runs
+`demo/validate-personas.sh` end to end - a from-clean-workspace walk
+through the junior (dry-run then real init, deterministic build), the
+intermediate (an SDK-backed language plugin, a manually built OCI image),
+and the senior (a full multi-stage pipeline run with an explicit CAS)
+experiences, using nothing but the CLI itself. `local-container-engines`
+is a `docker`/`podman` matrix that runs the junior persona's "deploy hello
+world" test against a real local engine
+(`PF_REQUIRE_REAL_RUNTIME=1`, so the test cannot silently fall back to a
+contract-only stub) and `demo/validate.sh`.
+
+### Kind multi-node runtime (`ci-kind-multinode.yml`)
+
+**Triggers:** push, pull request, `workflow_dispatch`.
+
+Creates a real one-control-plus-two-worker `kind` cluster (Podman
+provider) and proves, against it, four things a kubelet-driven deployment
+actually needs: the `RuntimeClass` scheduling contract
+(`platform-factory-containerd runtimeclass` output applied and exercised via
+crictl), distributed lease cancellation and restart durability across
+real nodes, recovery from a real network partition, and control-plane
+recovery after a worker is lost. Every proof script uploads its own
+evidence (`kind-*-evidence` artifact) regardless of outcome
+(`if: always()`), and the cluster is always torn down in a final step.
+
+### Sandbox (`ci-sandbox.yml`)
+
+**Triggers:** push, pull request, weekly (Monday 04:53 UTC).
+
+Proves the namespace/cgroup sandbox (`internal/executor`, the VMM host
+sandbox in `internal/hypervisor/sandbox`, and the supervisor PID-namespace
+lifecycle in `internal/ociruntime`) both works when it has the privilege
+it needs and fails closed cleanly when it doesn't. Each privileged case
+runs the compiled test binary under a delegated `systemd-run --scope
+--property=Delegate=yes` root scope (real `unshare`/`pivot_root`/cgroup-v2
+delegation, which an unprivileged runner user cannot get); each
+unprivileged case runs the same test names as the plain runner user and
+asserts they skip rather than fail, which is what keeps a plain `go test
+./...` green on a host where the sandbox is unavailable.
+
+### DAST validation (`ci-dast.yml`)
+
+**Triggers:** push, pull request, weekly (Wednesday 05:13 UTC).
+
+Runs the real `cmd/example-service` HTTP target against two independent
+dynamic scanners: OWASP ZAP's baseline scan (`zaproxy/action-baseline`)
+and Nuclei with the medium/high/critical severity template set, installed
+and template-seeded once (an authenticated, retried download of a pinned
+`nuclei-templates` commit) and invoked directly rather than through
+`nuclei-action`, which re-installs Nuclei from source on every run. The
+job fails if Nuclei reports any medium-or-higher finding.
+
+### System library scan (`ci-system-libraries.yml`)
+
+**Triggers:** push, pull request, weekly (Tuesday 04:47 UTC).
+
+Assembles a minimal, provenance-aware root filesystem containing exactly
+`coreutils`, `libc6`, and `base-files` (including a synthesized dpkg
+status file - without `base-files`' `/etc/os-release`, Trivy's rootfs OS
+analyzer silently reports `family=none` and never activates the
+Debian/Ubuntu vulnerability database, turning the scan into a no-op every
+run regardless of actual CVEs), then scans it with Trivy for HIGH/CRITICAL
+vulnerabilities with unfixed findings ignored. This is the native-library
+counterpart to `govulncheck` in `ci-security.yml`, which only covers Go
+module dependencies.
+
 ## The workflow policy checker
 
 `scripts/ci/verify-workflows.py` is itself part of CI (run by
@@ -246,14 +446,18 @@ trust. It parses each file with Ruby's YAML library (invoked as a
 subprocess) rather than a Python YAML library, specifically to avoid
 depending on PyYAML being present, and rejects:
 
-- any job without `runs-on: ubuntu-24.04`
+- any job whose `runs-on` (or, for a matrix job, every entry in
+  `strategy.matrix.os`) isn't one of the pinned supported images
+  (`ubuntu-24.04`, `macos-15`, `windows-2025`)
 - any job without an integer `timeout-minutes`
-- any `uses:` action that isn't SHA-pinned (`owner/repo@<40-hex-sha>`) and
-  isn't in a small explicit allowlist of tag-referenced "bootstrap"
-  actions: `actions/setup-go@v5`, `docker/setup-buildx-action@v3`,
-  `github/codeql-action/{init,analyze,autobuild}@v4`, and
-  `sigstore/cosign-installer@v3`
-- any `uses:` value starting with `./` or `docker://`
+- any `uses:` action that isn't SHA-pinned - `owner/repo@<40-hex-sha>`,
+  matched exactly, with **no exceptions**: not `actions/checkout@v4`, not
+  `actions/setup-go@v5`, nothing tag-referenced at all, regardless of who
+  publishes it
+- any `uses:` value starting with `./` or `docker://` - which is exactly
+  why shared tool installation lives in `scripts/ci/install-tools.sh`
+  (invoked from a `run:` step) rather than a local composite action; see
+  above
 - `pull_request_target` or `workflow_run` triggers (privileged trigger
   types that run with write-level secrets against untrusted PR code)
 - any shell `run:` step whose script doesn't contain the literal string

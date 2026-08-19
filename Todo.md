@@ -93,7 +93,14 @@ Pour chacun :
 * [x] Définir les transitions nominales.
 * [x] Définir l’idempotence des transitions.
 * [x] Documenter les compensations nécessaires.
-* [ ] Câbler réellement la machine à états dans les parcours produit.
+* [x] Câbler réellement la machine à états dans les parcours produit.
+  `internal/app/publish.TransitionWorkload` appelle
+  `RuntimeState.TransitionTo` (le vrai code de transition, pas un
+  doublon) et est appelé depuis `cmd/platform-factory/lifecycle.go` pour
+  `PhasePublishing`/`PhasePublished`/`PhaseFailed` sur le chemin
+  `publish` réel - seul appelant hors tests de `TransitionTo` dans tout
+  le dépôt. Le mapping containerd/Kubernetes/KubeVirt ci-dessous reste à
+  faire.
 * [ ] Mapper l’état containerd vers `RuntimeState`.
 * [ ] Mapper l’état Kubernetes vers `RuntimeState`.
 * [ ] Mapper l’état KubeVirt vers `RuntimeState`.
@@ -131,13 +138,25 @@ internal/app/verify
 * [x] `doctor`.
 * [x] `sbom`.
 * [x] `verify-release`.
-* [ ] Renommer/normaliser définitivement `internal/app/release` → `internal/app/verify` si nécessaire.
-* [ ] Extraire `init`.
-* [ ] Extraire `build`.
-* [ ] Extraire `publish`.
-* [ ] Extraire `deploy`.
-* [ ] Extraire `runtime`.
-* [ ] Extraire les parcours pipeline encore détenus par la CLI.
+* [x] Renommer/normaliser définitivement `internal/app/release` → `internal/app/verify` si nécessaire.
+  `internal/app/release` n'existe plus ; `internal/app/verify` existe et
+  est câblé (`verify-release`).
+* [x] Extraire `init`. Câblé sous le nom `internal/app/projectinit`
+  (pas `internal/app/init`) ; `cmd/platform-factory/init.go` délègue
+  explicitement (« runInit is the CLI adapter for internal/app/projectinit »).
+* [x] Extraire `build`. `internal/app/build` existe, câblé depuis
+  `cmd/platform-factory/project.go`/`main.go`.
+* [x] Extraire `publish`. `internal/app/publish` existe, câblé depuis
+  `cmd/platform-factory/lifecycle.go`.
+* [x] Extraire `deploy`. `internal/app/deploy` existe, câblé depuis
+  `cmd/platform-factory/lifecycle.go`.
+* [ ] Extraire `runtime`. Pas de paquet `internal/app/runtime` unique ;
+  les préoccupations runtime sont réparties entre `internal/app/microvm`
+  et `internal/app/observe` (câblés depuis `lifecycle.go`/`microvm.go`/
+  `observe.go`) - à normaliser ou à documenter comme découpage définitif.
+* [x] Extraire les parcours pipeline encore détenus par la CLI.
+  `internal/app/pipeline` existe, câblé depuis `cmd/platform-factory/evidence.go`
+  et `pipeline.go`.
 
 La CLI finale doit seulement :
 
@@ -156,10 +175,18 @@ La CLI finale doit seulement :
 * [x] Découpler `internal/executor` de `internal/cache`.
 * [x] Découpler `internal/executor` de `internal/networking`.
 * [x] Découpler `internal/assemble` de `internal/cache`.
-* [ ] Supprimer `internal/assemble → internal/oci`.
-* [ ] Supprimer `internal/project → internal/oci`.
+* [x] Supprimer `internal/assemble → internal/oci`. Aucun import
+  `internal/oci`/`oci` restant dans `internal/assemble` ; interdit
+  explicitement par `internal/archtest`'s `domainInfrastructureBoundaries`.
+* [x] Supprimer `internal/project → internal/oci`. Idem : aucun import
+  restant, interdit explicitement par `internal/archtest`.
 * [ ] Classifier explicitement les dépendances `internal/* → api/v1*` comme autorisées ou interdites.
-* [ ] Faire échouer CI sur toute nouvelle violation.
+  Non couvert par `domainInfrastructureBoundaries` à ce jour.
+* [x] Faire échouer CI sur toute nouvelle violation.
+  `internal/archtest.CheckForbiddenImports` est appelé depuis
+  `internal/archtest/archtest_test.go`, donc exécuté par tout `go test
+  ./...` (ci-quality.yml, ci-security.yml) - une nouvelle violation fait
+  échouer le test, pas seulement les deux règles ci-dessus.
 
 Architecture cible :
 
@@ -248,8 +275,15 @@ OUI : "Fournis-tu deployment.apply
 * [x] Ajouter la révocation par clé.
 * [x] Ajouter la révocation par digest.
 * [x] Refuser avant démarrage un plugin révoqué.
-* [ ] Ajouter une provenance de build vérifiable du plugin.
-* [ ] Associer source + builder + artefact + digest.
+* [x] Ajouter une provenance de build vérifiable du plugin.
+  `internal/provenance/plugin.go`'s `PluginBuildInputs`/
+  `GeneratePluginProvenance`, câblé depuis
+  `cmd/platform-factory/plugin_provenance.go` - le commentaire du code
+  cite explicitement cet item de checklist par son nom.
+* [x] Associer source + builder + artefact + digest.
+  `PluginBuildInputs` : `SourceCommit`/`SourceDirty`, `BuilderID` +
+  `GoVersion`, `ArtifactDigest` (sha256, même format que
+  `Manifest.Digest`).
 * [ ] Définir une politique de confiance organisationnelle.
 * [ ] Définir rotation et révocation opérationnelles.
 
@@ -257,17 +291,35 @@ OUI : "Fournis-tu deployment.apply
 
 * [x] Interdire le réseau aux plugins `language`.
 * [x] Isolation Linux générique existante.
-* [ ] Formaliser un `PermissionProfile` par famille.
-* [ ] Limiter CPU par manifeste/politique.
-* [ ] Limiter mémoire avec un mécanisme compatible avec les runtimes.
-* [ ] Limiter PIDs.
-* [ ] Isoler le répertoire temporaire.
+* [x] Formaliser un `PermissionProfile` par famille.
+  `internal/plugin/permission_profile.go` : une entrée par
+  `PluginFamily` (Language/Analyzer/Build/Runtime/Deployment/Capability),
+  seuils choisis à partir de mesures réelles documentées (pas devinés),
+  câblé dans `sandbox_linux.go`/`client.go`.
+* [x] Limiter CPU par manifeste/politique. `PermissionProfile.CPUSeconds`
+  (RLIMIT_CPU), par famille.
+* [x] Limiter mémoire avec un mécanisme compatible avec les runtimes.
+  `PermissionProfile.MemoryMiB` (RLIMIT_AS), seuils re-vérifiés stables
+  empiriquement par famille (voir le commentaire du type).
+* [x] Limiter PIDs. `PermissionProfile.Processes` (RLIMIT_NPROC), par
+  famille.
+* [x] Isoler le répertoire temporaire. `isolateTempDirectory()` donne au
+  plugin son propre tmpfs privé exposé via `$TMPDIR`, appelée dans le
+  chemin de sandboxing réel.
 * [ ] Limiter précisément le workspace accessible.
 * [ ] Pour containerd : autoriser explicitement uniquement le socket requis.
-* [ ] Pour KubeVirt : RBAC minimal.
-* [ ] Pour KubeVirt : namespace borné.
-* [ ] Interdire les credentials cluster-admin.
-* [ ] Tester chaque profil avec un plugin hostile.
+* [x] Pour KubeVirt : RBAC minimal. `RBAC()` (plugins/kubevirt/kubevirt.go)
+  rend un `ServiceAccount`/`Role`/`RoleBinding` minimal.
+* [x] Pour KubeVirt : namespace borné. Le même code lie explicitement à
+  un `Role` (jamais un `ClusterRole`) scopé à `s.Namespace`.
+* [x] Interdire les credentials cluster-admin. Même mécanisme : jamais de
+  `ClusterRole`, donc jamais d'accès cluster-admin par construction.
+* [x] Tester chaque profil avec un plugin hostile.
+  `internal/plugin/hostile_plugin_test.go` :
+  `TestHostileMemoryBombIsBlockedByRLIMIT_AS`,
+  `TestHostileForkBombIsBoundedByRLIMIT_NPROC` - preuves réelles contre
+  les limites `PermissionProfile` ci-dessus, pas une assertion de
+  configuration.
 
 ---
 
@@ -441,8 +493,14 @@ Critère : après chaque panne, le système doit **reprendre ou nettoyer**, jama
 
 ## 19. Fuzzing
 
-* [x] 18 cibles existantes.
-* [x] Exécution hebdomadaire longue.
+* [x] 24 cibles existantes (`grep -rn '^func Fuzz' --include='*_test.go'` -
+  le chiffre a grossi depuis la rédaction initiale de cette liste).
+* [x] Exécution hebdomadaire longue (`ci-fuzz.yml`, 10 min/cible le
+  samedi 04:41 UTC, 45 s/cible sur push/PR).
+* [ ] Câbler les 5 cibles existantes mais non exécutées par `ci-fuzz.yml` :
+  `FuzzCapabilityResolutionEvidence`, `FuzzMigrationWireDiscovery`,
+  `FuzzMigrationArtifactMetadata`, `FuzzCanonicalGraph`,
+  `FuzzMigrationPlanYAML`.
 * [ ] Conserver systématiquement les crashers.
 * [ ] Alimenter les corpus avec des cas réels/malveillants.
 * [ ] Prioriser les frontières encore sensibles :
@@ -453,6 +511,14 @@ Critère : après chaque panne, le système doit **reprendre ou nettoyer**, jama
   * état/journal ;
   * protocoles host/guest ;
   * formats disque.
+
+*(Corrigé en cours de revue : deux cibles de `ci-fuzz.yml`
+- `FuzzLabelsFromPairs`/`FuzzEntrypointValidation` - pointaient encore
+vers `./internal/ociruntime`, un chemin issu du renommage
+`internal/oci` → `oci` ; `go test -fuzz` sur un paquet ne contenant pas
+la cible nommée exécute silencieusement les tests normaux du paquet au
+lieu de fuzzer, donc ces deux frontières n'étaient en réalité pas
+fuzzées malgré un job vert. Corrigé.)*
 
 ## 20. Déterminisme
 
