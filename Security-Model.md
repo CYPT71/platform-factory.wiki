@@ -1,4 +1,4 @@
-> **Mirrored from [`docs/security/model.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/security/model.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
+> **Mirrored from [`docs/security/model.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/security/model.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
 
 # Security model
 
@@ -20,6 +20,6 @@ filesystem**: enforce those at runtime, for example `docker run
 
 This is a summary. For the full asset/actor/trust-boundary model, the
 threat and control register (T01-T30), and documented residual risks, see
-the [Threat Model](https://github.com/CYPT71/secure-oci-base/wiki/Threat-Model-and-Residual-Risks).
+the [Threat Model](https://github.com/CYPT71/platform-factory/wiki/Threat-Model-and-Residual-Risks).
 For which security-relevant capabilities are stable versus still
 experimental, see the [maturity matrix](Reference-Maturity).

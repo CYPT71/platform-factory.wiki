@@ -37,7 +37,7 @@ secure-oci image build -o ./oci-image \
 | `-o`, `--output` | `oci-image` | new, atomically installed layout |
 | `--platform` | empty | convenient `linux/amd64` or `linux/arm64` selector |
 | `--arch`, `--os` | `amd64`, `linux` | separate platform fields |
-| `--image`, `--tag` | `secure-oci-base`, `latest` | local OCI reference annotation |
+| `--image`, `--tag` | `platform-factory, `latest` | local OCI reference annotation |
 | `--entrypoint` | `/app/<input name>` | executable path inside the image |
 | `--profile` | detected | static, glibc, musl, python, node, java, or dotnet |
 | `--created` | Unix epoch | RFC3339 creation timestamp |
@@ -253,7 +253,7 @@ error — that's what `-h` is for too).
 | `-arch` | host architecture | `amd64` or `arm64`; any other value is rejected |
 | `-os` | `linux` | OCI operating system field; any value other than `linux` is rejected |
 | `-entrypoint` | `/app/service` | absolute, clean container path for the binary inside the image |
-| `-image` | `secure-oci-base` | image name used in the `org.opencontainers.image.ref.name` annotation |
+| `-image` | `platform-factory | image name used in the `org.opencontainers.image.ref.name` annotation |
 | `-tag` | `latest` | tag used in that same annotation |
 | `-created` | `1970-01-01T00:00:00Z` | RFC3339 timestamp written into the OCI config's `created` field (kept fixed for reproducibility unless you have a reason to change it) |
 | `-compression` | `best` | deterministic gzip mode: `best` or `fast`; use `fast` for very large payloads |

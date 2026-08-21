@@ -1016,7 +1016,7 @@ concept réel, pas sur la syntaxe du contrat.**
 
 ## MicroVM secure-oci
 
-* [x] Installer `secure-oci-runtime` — `scripts/microvm/install-podman-runtime.sh` construit `platform-factory-runtime` et l'enregistre comme runtime Podman nommé via un drop-in `containers.conf.d`.
+* [x] Installer `platform-factory — `scripts/microvm/install-podman-runtime.sh` construit `platform-factory-runtime` et l'enregistre comme runtime Podman nommé via un drop-in `containers.conf.d`.
 * [x] Sélectionner le runtime par workload — le drop-in enregistre `platform-factory`/`platform-factory-runtime` comme runtimes nommés ; sélection explicite par conteneur via `podman run --runtime=platform-factory`, jamais un remplacement global du runtime par défaut.
 * [x] Faire représenter la vraie MicroVM dans `podman ps` — prouvé par le cycle E2E réel : `tests/microvm/test-podman-kvm.sh` interroge `podman ps --filter ... --format json` et `podman inspect --format '{{.State.Status}}'`, et vérifie l'état réel (`running` puis `exited`) du vrai superviseur MicroVM.
 * [x] Utiliser le superviseur VMM unique — un seul processus superviseur par conteneur (`internal/ociruntime.LaunchSupervisor`), partagé entre `create`/`start`/`kill`/`delete`/`wait` via le socket de contrôle ; aucune duplication.

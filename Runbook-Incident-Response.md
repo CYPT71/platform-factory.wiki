@@ -1,4 +1,4 @@
-> **Mirrored from [`docs/runbooks/incident-response.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/runbooks/incident-response.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
+> **Mirrored from [`docs/runbooks/incident-response.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/runbooks/incident-response.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
 
 # Incident Response Runbook
 
@@ -55,7 +55,7 @@ journalctl -u platform-factory-* --since "1 hour ago" -f
 git log --oneline --since="24 hours ago"
 
 # Check CI/CD status
-# Open GitHub Actions: https://github.com/CYPT71/secure-oci-base/actions
+# Open GitHub Actions: https://github.com/CYPT71/platform-factory/actions
 ```
 
 ### 3. Mitigation

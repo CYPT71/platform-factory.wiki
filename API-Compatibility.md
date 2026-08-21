@@ -1,4 +1,4 @@
-> **Mirrored from [`docs/api-compatibility.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/api-compatibility.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
+> **Mirrored from [`docs/api-compatibility.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/api-compatibility.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
 
 # API compatibility policy
 

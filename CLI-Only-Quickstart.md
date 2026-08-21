@@ -10,14 +10,14 @@ Linux or macOS:
 
 ```bash
 scripts/local/bootstrap.sh
-source .secure-oci-env/activate
+source .platform-factory/activate
 ```
 
 Windows PowerShell:
 
 ```powershell
 .\scripts\local\bootstrap.ps1
-. .\.secure-oci-env\Activate.ps1
+. .\.platform-factory.ps1
 ```
 
 Check the active command:

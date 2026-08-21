@@ -2,7 +2,7 @@
 
 This page has two halves, deliberately kept on one page rather than
 split: **what platform-factory actually is today** (diagrammed from the code
-and from [`docs/`](https://github.com/CYPT71/secure-oci-base/tree/main/docs), not from aspiration), and
+and from [`docs/`](https://github.com/CYPT71/platform-factory/tree/main/docs), not from aspiration), and
 **where it's headed** — the v6 "Graal / Platform Factory" vision
 recorded in [`Meine-Graal`](Meine-Graal), turned into diagrams instead
 of an 1100-line checklist. A status table at the end maps every major

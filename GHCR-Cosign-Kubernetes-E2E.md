@@ -1,7 +1,7 @@
 # GitHub → GHCR → Cosign → Kubernetes Admission
 
 The executable demonstration is
-[`ci-supply-chain-e2e.yml`](https://github.com/CYPT71/secure-oci-base/blob/main/.github/workflows/ci-supply-chain-e2e.yml).
+[`ci-supply-chain-e2e.yml`](https://github.com/CYPT71/platform-factory/blob/main/.github/workflows/ci-supply-chain-e2e.yml).
 It runs on `main` and manually, and uploads
 `ghcr-cosign-admission-evidence` for 30 days.
 
@@ -22,7 +22,7 @@ flowchart LR
 1. GitHub builds the example service and layout.
 2. The independent verifier checks every descriptor and layer.
 3. Docker's consumer stage produces a runnable image and pushes an ephemeral
-   commit tag to `ghcr.io/cypt71/secure-oci-base`.
+   commit tag to `ghcr.io/cypt71/platform-factory.
 4. The workflow records the registry digest and never signs the mutable tag.
 5. Cosign obtains a short-lived Fulcio certificate from GitHub's OIDC token,
    signs the digest, and verifies issuer plus workflow identity.
@@ -66,7 +66,7 @@ Example production identity:
 ```yaml
 identities:
   - issuer: https://token.actions.githubusercontent.com
-    subjectRegExp: "^https://github.com/CYPT71/secure-oci-base/.github/workflows/ci-release.yml@refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$"
+    subjectRegExp: "^https://github.com/CYPT71/platform-factory/.github/workflows/ci-release.yml@refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$"
 ```
 
 ## Failure interpretation

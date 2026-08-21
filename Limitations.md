@@ -1,4 +1,4 @@
-> **Mirrored from [`docs/limitations.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/limitations.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
+> **Mirrored from [`docs/limitations.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/limitations.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
 
 # Known limitations
 
@@ -40,7 +40,7 @@ Current, verified limitations instead:
   failing closed. Mount and network namespace isolation, full BPF
   seccomp filtering, and a `capset(2)`-based drop of the process's
   already-effective capabilities remain unimplemented. See the
-  [Threat Model](https://github.com/CYPT71/secure-oci-base/wiki/Threat-Model-and-Residual-Risks)'s
+  [Threat Model](https://github.com/CYPT71/platform-factory/wiki/Threat-Model-and-Residual-Risks)'s
   T22 and the [maturity matrix](Reference-Maturity).
 - **MicroVM on Linux/arm64 and Windows (WHPX) are untested.** Only
   Linux/amd64 (KVM) and macOS/arm64 (HVF) boot a real guest in CI. See

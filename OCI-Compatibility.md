@@ -8,7 +8,7 @@ descriptors, a gzip tar layer, and `amd64` or `arm64`.
 The full, CI-sourced compatibility matrix (host OS, target image OS/arch,
 container runtime, Kubernetes, containerd shim, KVM/HVF hypervisor
 backends, guest kernel, signing interop) is authored at
-[`docs/reference/compatibility.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/reference/compatibility.md)
+[`docs/reference/compatibility.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/reference/compatibility.md)
 in the repository, next to the workflow files it cites, and mirrored to
 this wiki at [Reference-Compatibility](Reference-Compatibility) as of
 2026-08-05 for offline/wiki-only browsing — the repo copy is still the

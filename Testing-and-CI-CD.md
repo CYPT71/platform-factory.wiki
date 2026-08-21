@@ -317,7 +317,7 @@ flowchart LR
    identity regex scoped to this exact workflow file - not just "a
    signature exists," but "a signature from *this* workflow exists."
 4. **`release`** (`environment: release`, `contents: write`) - packages a
-   `secure-oci-base-reports.zip` evidence bundle and creates an immutable
+   `platform-factory-reports.zip` evidence bundle and creates an immutable
    GitHub release (`gh release create --verify-tag`) with the image
    tarball and evidence attached.
 
@@ -500,10 +500,10 @@ verified.
 ## Artifact deployment (without pulling from a registry)
 
 1. Open the GitHub release created for the semantic-version tag; download
-   `secure-oci-base-image.tar` and `secure-oci-base-reports.zip`.
+   `platform-factory-image.tar` and `platform-factory-reports.zip`.
 2. Verify the checksum, then load the image:
-   `sha256sum --check image-tar.sha256 && docker load --input secure-oci-base-image.tar`.
-3. Extract the evidence bundle: `unzip secure-oci-base-reports.zip -d release-reports`.
+   `sha256sum --check image-tar.sha256 && docker load --input platform-factory-image.tar`.
+3. Extract the evidence bundle: `unzip platform-factory-reports.zip -d release-reports`.
 4. Inspect `release-reports/publication-link.txt`, `signature-verification.json`,
    `image.digest`, and `verified-layout.tar` to independently link the
    validated layout to the signed, published image digest yourself,

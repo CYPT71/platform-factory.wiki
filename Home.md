@@ -32,18 +32,18 @@ it before trusting it, don't assume it's still true.
 
 - [Reference-Compatibility](Reference-Compatibility) — host/target/runtime/
   Kubernetes/hypervisor compatibility matrix, every row backed by a named
-  CI workflow (mirrors [`docs/reference/compatibility.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/reference/compatibility.md))
+  CI workflow (mirrors [`docs/reference/compatibility.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/reference/compatibility.md))
 - [Reference-Maturity](Reference-Maturity) — Stable/Beta/Alpha/Stub/Out-of-scope
-  per capability (mirrors [`docs/reference/maturity.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/reference/maturity.md))
+  per capability (mirrors [`docs/reference/maturity.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/reference/maturity.md))
 - [OCI-Compatibility](OCI-Compatibility) — OCI runtime/tool compatibility,
   qualification procedure for a new runtime
 - [API-Compatibility](API-Compatibility) — wire/SDK compatibility policy
 - [Limitations](Limitations) — known limitations and troubleshooting
-  (mirrors [`docs/limitations.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/limitations.md))
+  (mirrors [`docs/limitations.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/limitations.md))
 
 ## Security
 
-- [Security-Model](Security-Model) — summary (mirrors [`docs/security/model.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/security/model.md))
+- [Security-Model](Security-Model) — summary (mirrors [`docs/security/model.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/security/model.md))
 - [Threat-Model-and-Residual-Risks](Threat-Model-and-Residual-Risks) —
   full asset/actor/trust-boundary model, T01–T30 threat register, STRIDE,
   residual risks
@@ -63,7 +63,7 @@ it before trusting it, don't assume it's still true.
 ---
 
 Most pages under **Reference**, **Security model summary**, and
-**Limitations** are mirrored from [`docs/`](https://github.com/CYPT71/secure-oci-base/tree/main/docs)
+**Limitations** are mirrored from [`docs/`](https://github.com/CYPT71/platform-factory/tree/main/docs)
 in the repository for a self-contained wiki. The repo copy stays
 authoritative for anything CI-cited; re-sync the mirror rather than
 editing it independently if the two drift.

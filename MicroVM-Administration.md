@@ -39,7 +39,7 @@ sudo secure-oci microvm delete --backend=native --name=example
 ```
 
 `start` creates a transient unit named
-`secure-oci-microvm-<name>.service`. systemd owns the process identity and
+`platform-factory-<name>.service`. systemd owns the process identity and
 restart policy; the CLI does not trust reusable PID files. Logs are returned
 as journald JSON. The default listener is `127.0.0.1`; selecting
 `--listen-address=0.0.0.0` is an explicit exposure decision.
@@ -49,7 +49,7 @@ as journald JSON. The default listener is `127.0.0.1`; selecting
 Build the host-side manager image:
 
 ```bash
-docker build -f Dockerfile.microvm-manager -t secure-oci-microvm-manager:local .
+docker build -f Dockerfile.microvm-manager -t platform-factory-manager:local .
 ```
 
 Run one named container per microVM:
@@ -60,9 +60,9 @@ docker run -d --name microvm-example \
   --security-opt=no-new-privileges --read-only \
   --tmpfs=/tmp:rw,nosuid,nodev,noexec \
   -v "$PWD/oci-image:/layout:ro" \
-  -v secure-oci-kernel-cache:/opt/secure-oci/.cache/microvm \
+  -v platform-factory-cache:/opt/secure-oci/.cache/microvm \
   -p 127.0.0.1:8080:8080 \
-  secure-oci-microvm-manager:local \
+  platform-factory-manager:local \
   microvm run --backend=native --name=example --layout=/layout \
   --listen-address=0.0.0.0 --port=8080
 ```

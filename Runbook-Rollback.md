@@ -1,4 +1,4 @@
-> **Mirrored from [`docs/runbooks/rollback.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/runbooks/rollback.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
+> **Mirrored from [`docs/runbooks/rollback.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/runbooks/rollback.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
 
 # Rollback Procedures
 
@@ -117,7 +117,7 @@ sudo ./scripts/rollback-cli.sh v3.2.1
 ```bash
 # 1. Download previous version
 PREV_VERSION="v3.2.1"
-wget https://github.com/CYPT71/secure-oci-base/releases/download/${PREV_VERSION}/platform-factory-${PREV_VERSION}-$(uname -s)-$(uname -m)
+wget https://github.com/CYPT71/platform-factory/releases/download/${PREV_VERSION}/platform-factory-${PREV_VERSION}-$(uname -s)-$(uname -m)
 
 # 2. Install previous version
 chmod +x platform-factory-${PREV_VERSION}-*

@@ -118,7 +118,7 @@ python3 scripts/ci/benchmark-report.py benchmark.txt environment.txt benchmark.j
 
 ## CI publication
 
-[`ci-benchmark.yml`](https://github.com/CYPT71/secure-oci-base/blob/main/.github/workflows/ci-benchmark.yml)
+[`ci-benchmark.yml`](https://github.com/CYPT71/platform-factory/blob/main/.github/workflows/ci-benchmark.yml)
 has four jobs:
 
 - **`benchmark`** - the full run above, plus the leak check and the `-race`

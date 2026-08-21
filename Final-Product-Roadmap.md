@@ -619,7 +619,7 @@ pf publish --wait
 
 ## MicroVM secure-oci
 
-* [ ] Installer `secure-oci-runtime`.
+* [ ] Installer `platform-factory.
 * [ ] Sélectionner le runtime par workload.
 * [ ] Faire représenter la vraie MicroVM dans `podman ps`.
 * [ ] Utiliser le superviseur VMM unique.

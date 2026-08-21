@@ -174,11 +174,11 @@ for the full walkthrough.
   ```bash
   # Linux/macOS
   scripts/local/bootstrap.sh
-  source .secure-oci-env/activate
+  source .platform-factory/activate
 
   # Windows PowerShell
   .\scripts\local\bootstrap.ps1
-  . .\.secure-oci-env\Activate.ps1
+  . .\.platform-factory.ps1
   ```
 
   The environment contains `secure-oci`, `oci-builder`, `example-service`,

@@ -1,4 +1,4 @@
-> **Mirrored from [`docs/architecture/oci-layout.md`](https://github.com/CYPT71/secure-oci-base/blob/main/docs/architecture/oci-layout.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
+> **Mirrored from [`docs/architecture/oci-layout.md`](https://github.com/CYPT71/platform-factory/blob/main/docs/architecture/oci-layout.md) in the repository, 2026-08-05.** The repo copy is authoritative for anything CI-cited (exact commands, workflow files, versions) — this page exists so the wiki is self-contained, but re-sync it from the source if the two drift.
 
 # Architecture and OCI layout
 
@@ -24,7 +24,7 @@ file) is `0555`. The config specifies `linux`, `amd64` or `arm64`, a
 single compressed layer, its uncompressed `diff_id`, and `User`
 `65532:65532`.
 
-See also [`internal/layout`](https://github.com/CYPT71/secure-oci-base/tree/main/internal/layout) for the verifier that
+See also [`internal/layout`](https://github.com/CYPT71/platform-factory/tree/main/internal/layout) for the verifier that
 reads this shape back, and the
 [compatibility matrix](Reference-Compatibility) for which
 OS/architecture/runtime combinations actually consume it in CI.
